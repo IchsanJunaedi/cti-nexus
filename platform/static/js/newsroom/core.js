@@ -54,6 +54,14 @@ function localPanelTitle(countries) {
 }
 
 // ── CLIENT TENANT ALIASING (Competition & Presentation Masking) ──
+// Opt-in only: run localStorage.setItem('cti_mask_clients','1') to mask real client names.
+function _clientMaskOn() {
+  try { return localStorage.getItem('cti_mask_clients') === '1'; } catch (e) { return false; }
+}
+function _aliasFor(clientId) {
+  return _clientMaskOn() ? CLIENT_ALIAS_MAP[clientId] : undefined;
+}
+
 const CLIENT_ALIAS_MAP = {
   'cynnexis': { name: 'Client Alpha (Tech)',   code: 'client-alpha', label: 'Client Alpha (Tech) (client-alpha)' },
   'jtrust':   { name: 'Client Beta (BFSI)',    code: 'client-beta',  label: 'Client Beta (BFSI) (client-beta)' },
@@ -72,19 +80,19 @@ const CLIENT_CODE_TO_REAL = {
 };
 
 function formatClientLabel(clientId, origName) {
-  const m = CLIENT_ALIAS_MAP[clientId];
+  const m = _aliasFor(clientId);
   if (m) return m.label;
   return `${origName || clientId} (${clientId})`;
 }
 
 function formatClientName(clientId, origName) {
-  const m = CLIENT_ALIAS_MAP[clientId];
+  const m = _aliasFor(clientId);
   if (m) return m.name;
   return origName || clientId;
 }
 
 function formatClientCode(clientId) {
-  const m = CLIENT_ALIAS_MAP[clientId];
+  const m = _aliasFor(clientId);
   if (m) return m.code;
   return clientId;
 }
