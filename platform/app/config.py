@@ -42,7 +42,10 @@ DB_NAME = os.getenv("DB_NAME", "")
 COLLECTION_NAME = os.getenv("COLLECTION_NAME", "")
 NLP_JOBS_COLLECTION = os.getenv("NLP_JOBS_COLLECTION", "nlp_jobs")
 
-MONGO_URI = f"mongodb://{MONGO_USER}:{MONGO_PASS}@{MONGO_HOST}:{MONGO_PORT}/?authSource={DB_NAME}"
+if MONGO_USER and MONGO_PASS:
+    MONGO_URI = f"mongodb://{MONGO_USER}:{MONGO_PASS}@{MONGO_HOST}:{MONGO_PORT}/?authSource={DB_NAME}"
+else:
+    MONGO_URI = f"mongodb://{MONGO_HOST}:{MONGO_PORT}/{DB_NAME}"
 
 # ── Threat Actor Room authentication ─────────────────────
 # Change this to a strong password before deploying
@@ -64,10 +67,13 @@ PIR_NOTES_COLLECTION     = os.getenv("PIR_NOTES_COLLECTION", "")
 RFI_COLLECTION           = os.getenv("RFI_COLLECTION", "rfis")
 SCENARIOS_COLLECTION     = os.getenv("SCENARIOS_COLLECTION", "scenarios")
 DIAGRAMS_COLLECTION      = os.getenv("DIAGRAMS_COLLECTION", "diagrams")
-TA_MONGO_URI = (
-    f"mongodb://{TA_MONGO_USER}:{TA_MONGO_PASS}@{MONGO_HOST}:{MONGO_PORT}"
-    f"/?authSource={TA_DB_NAME}&authMechanism=SCRAM-SHA-256"
-)
+if TA_MONGO_USER and TA_MONGO_PASS:
+    TA_MONGO_URI = (
+        f"mongodb://{TA_MONGO_USER}:{TA_MONGO_PASS}@{MONGO_HOST}:{MONGO_PORT}"
+        f"/?authSource={TA_DB_NAME}&authMechanism=SCRAM-SHA-256"
+    )
+else:
+    TA_MONGO_URI = f"mongodb://{MONGO_HOST}:{MONGO_PORT}/{TA_DB_NAME}"
 
 # ── CVE Email (Microsoft Graph + OpenAI) ─────────────────────
 AZURE_CLIENT_ID     = os.getenv("AZURE_CLIENT_ID", '')

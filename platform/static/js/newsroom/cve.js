@@ -920,9 +920,23 @@ function expandCvssVector(vector) {
 }
 
 // ── CVE DETAIL MODAL ─────────────────────────────────────
-function openCveModal(cveId) {
-  const c = _cveDataMap[cveId];
-  if (!c) return;
+async function openCveModal(cveId) {
+  let c = _cveDataMap[cveId];
+  if (!c) {
+    try {
+      const resp = await fetch(`/api/cve?search=${encodeURIComponent(cveId)}`, { headers: _authAndClientHeaders() });
+      if (resp.ok) {
+        const d = await resp.json();
+        if (d.cves && d.cves.length) {
+          c = d.cves.find(x => x.cve_id === cveId) || d.cves[0];
+          _cveDataMap[cveId] = c;
+        }
+      }
+    } catch (e) {
+      console.warn('Failed to fetch CVE detail for', cveId, e);
+    }
+  }
+  if (!c) return false;
   const SEV_COLOR = { CRITICAL: 'var(--red)', HIGH: 'var(--orange)', MEDIUM: 'var(--accent3)', LOW: 'var(--accent)' };
   const color  = SEV_COLOR[c.cve_severity] || 'var(--text-dim)';
   const score  = c.cve_score ? Number(c.cve_score).toFixed(1) : 'N/A';

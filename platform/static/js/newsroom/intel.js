@@ -76,14 +76,22 @@ function renderClusterList() {
   const clusters   = _clusterData;
 
   if (!clusters.length) {
-    body.innerHTML = '<div class="intel-empty">No multi-source clusters found for selected window</div>';
+    body.innerHTML = '<div class="intel-empty" style="padding:48px 0;text-align:center;color:#93B1C8;">No multi-source clusters found for selected window</div>';
+    body.style.opacity = '1';
     return;
   }
 
   const html = clusters.map((c, idx) => {
     const isSingle  = c.source_count === 1;
+    if (isSingle && !showSingle) {
+      return ''; // Don't render single-source if filter unchecked
+    }
+
     const confClass = `conf-${c.confidence}`;
-    const srcList   = c.sources.map(s => `<span class="cluster-art-source">${escHtml(s)}</span>`).join(' ');
+    const maxSources = 3;
+    const srcList = c.sources.slice(0, maxSources).map(s => `<span class="cluster-art-source">${escHtml(s)}</span>`).join(' ')
+      + (c.sources.length > maxSources ? ` <span class="cluster-art-source" title="${escHtml(c.sources.slice(maxSources).join(', '))}">+${c.sources.length - maxSources} more</span>` : '');
+
     const spark     = _clusterSparkline(c.articles);
     const timeline  = (c.first_date && c.last_date && c.first_date !== c.last_date)
       ? `<span class="cluster-art-date" style="margin-right:4px">${escHtml(c.first_date)} - ${escHtml(c.last_date)}</span>`
@@ -98,16 +106,13 @@ function renderClusterList() {
     const spikeBadge    = _matchesSpike(c) ? `<span class="cluster-badge spike-alert">${ic("zap", 11)} Active Spike</span>` : '';
     const reEmergedBadge = c.re_emerged    ? `<span class="cluster-badge re-emerged">${ic("arrow-up", 11)} Re-emerging</span>` : '';
 
-    const cardClass = isSingle && !showSingle ? 'cluster-card single-source' : 'cluster-card';
-    if (isSingle && !showSingle) {
-      // still render (for count) but dimmed — no expand interaction needed
-    }
-
     return `
-      <div class="${cardClass}">
+      <div class="cluster-card">
         <div class="cluster-header" onclick="toggleCluster(${idx})">
-          <span class="cluster-expand" id="cluster-exp-${idx}">${ic("chevron-right", 11)}</span>
-          <div class="cluster-title">${escHtml(c.cluster_name)}</div>
+          <div class="cluster-header-left">
+            <span class="cluster-expand" id="cluster-exp-${idx}">${ic("chevron-right", 11)}</span>
+            <div class="cluster-title" title="${escHtml(c.cluster_name)}">${escHtml(c.cluster_name)}</div>
+          </div>
           <div class="cluster-badges">
             ${spark}${timeline}
             ${srcList}
@@ -119,22 +124,44 @@ function renderClusterList() {
         </div>
         <div class="cluster-body" id="cluster-body-${idx}">${arts}</div>
       </div>`;
-  }).join('');
+  }).filter(Boolean).join('');
 
-  body.innerHTML = html;
+  body.style.opacity = '0';
+  body.innerHTML = html || '<div class="intel-empty" style="padding:48px 0;text-align:center;color:#93B1C8;">No matching clusters found.</div>';
+  requestAnimationFrame(() => {
+    body.style.transition = 'opacity 0.25s ease-in-out';
+    body.style.opacity = '1';
+  });
 }
 
 async function loadClusters() {
   const body    = document.getElementById('intel-clusters-body');
+  const footer  = document.getElementById('intel-clusters-footer');
+  const countEl = document.getElementById('intel-clusters-count');
   const days    = document.getElementById('intel-cluster-days').value;
   const thr     = document.getElementById('intel-cluster-threshold').value;
   const exclLR  = document.getElementById('cluster-excl-lowrel')?.checked ? 'true' : 'false';
-  body.innerHTML = '<div class="loading-state"><div class="loading-spinner"></div><div class="loading-text">Clustering articles… (first load may take a few seconds)</div></div>';
+
+  // Smooth polished loading screen
+  body.style.opacity = '1';
+  body.innerHTML = `
+    <div style="padding: 56px 20px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;">
+      <div class="loading-spinner" style="width: 28px; height: 28px; border-width: 2.5px;"></div>
+      <div style="font-family: var(--font-base); font-size: 13.5px; font-weight: 600; color: #FFFFFF; letter-spacing: 0.02em;">
+        Generating News Clusters &amp; Correlating Threat Signals…
+      </div>
+      <div style="font-family: var(--font-ui); font-size: 11px; color: #93B1C8; max-width: 440px; line-height: 1.5;">
+        Analyzing multi-source intelligence across global feeds, cross-referencing spikes, and clustering related events.
+      </div>
+    </div>`;
+
+  if (footer) footer.textContent = 'Clustering in progress…';
+  if (countEl) countEl.textContent = '…';
 
   try {
     const [clusterRes, spikeRes] = await Promise.all([
       fetch(`/api/clusters?days=${days}&threshold=${thr}&exclude_low_reliability=${exclLR}`, { headers: _authHeader() }),
-      fetch('/api/spikes?lookback_days=7&z_threshold=2.0', { headers: _authHeader() }).catch(() => null),
+      fetch('/api/spikes?lookback_days=14&z_threshold=2.0', { headers: _authHeader() }).catch(() => null),
     ]);
 
     const data     = await clusterRes.json();
@@ -148,13 +175,17 @@ async function loadClusters() {
       ];
     }
 
-    document.getElementById('intel-clusters-count').textContent = _clusterData.length;
-    document.getElementById('intel-clusters-footer').textContent =
-      `${_clusterData.length} news cluster${_clusterData.length !== 1 ? 's' : ''} found`;
+    if (countEl) countEl.textContent = _clusterData.length;
+    if (footer) {
+      footer.textContent = `${_clusterData.length} news cluster${_clusterData.length !== 1 ? 's' : ''} found`;
+    }
 
+    // Render cleanly once data is fully ready
     renderClusterList();
   } catch (e) {
-    body.innerHTML = `<div class="intel-empty">Error loading clusters: ${e.message}</div>`;
+    body.innerHTML = `<div class="intel-empty" style="padding: 40px; text-align: center; color: var(--red);">Error loading clusters: ${escHtml(e.message)}</div>`;
+    if (footer) footer.textContent = 'Failed to load';
+    if (countEl) countEl.textContent = '—';
   }
 }
 

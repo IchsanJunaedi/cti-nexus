@@ -182,18 +182,18 @@
             <i data-ic="layers" class="ts-control-title-ic"></i>ADD TECH STACK
           </span>
           <input type="text" class="filter-input ts-input" id="ts-input"
-                 placeholder="e.g. palo alto networks…" style="width:200px"
+                 placeholder="e.g. palo alto networks…" style="width:170px"
                  onkeydown="if(event.key==='Enter')tsAddTech()">
           <input type="text" class="filter-input ts-input" id="ts-vendor-input"
-                 placeholder="Vendor (optional, e.g. Fortinet)" style="width:170px"
+                 placeholder="Vendor (optional, e.g. Fortinet)" style="width:150px"
                  title="Groups tech stacks from the same vendor into one Draft Email"
                  onkeydown="if(event.key==='Enter')tsAddTech()">
-          <select class="filter-select" id="ts-exposure-select" style="min-width:110px" title="Internet exposure for risk scoring">
+          <select class="filter-select" id="ts-exposure-select" style="min-width:96px" title="Internet exposure for risk scoring">
             <option value="internal">Internal</option>
             <option value="public">Public</option>
             <option value="both">Both</option>
           </select>
-          <select class="filter-select" id="ts-hosting-select" style="min-width:110px" title="Hosting model for risk scoring">
+          <select class="filter-select" id="ts-hosting-select" style="min-width:96px" title="Hosting model for risk scoring">
             <option value="on_prem">On-Prem</option>
             <option value="cloud">Cloud</option>
             <option value="saas">SaaS</option>
@@ -211,9 +211,10 @@
             <i data-ic="search" class="cve-search-ic"></i>
             <input type="text" class="filter-input" id="ts-search"
                    placeholder="Search tech stack…"
+                   style="padding-left:34px !important"
                    oninput="tsSearchInput()">
           </div>
-          <select class="filter-select" id="ts-page-size" onchange="tsSetPageSize()" style="min-width:110px">
+          <select class="filter-select" id="ts-page-size" onchange="tsSetPageSize()" style="min-width:96px">
             <option value="25">25 / page</option>
             <option value="50" selected>50 / page</option>
             <option value="100">100 / page</option>

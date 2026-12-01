@@ -307,7 +307,11 @@ function switchTab(tabId, el) {
     if (sEl) sEl.textContent = '';
   }
   const hideBar = tabId === 'cvetracker' || tabId === 'intelligence' || tabId === 'exec' || tabId === 'usermgmt' || tabId === 'xintel' || tabId === 'recap' || tabId === 'apidocs' || tabId === 'watch';
-  document.querySelector('.filter-bar').style.display = hideBar ? 'none' : '';
+  const fb = document.querySelector('.filter-bar');
+  if (fb) {
+    fb.style.display = hideBar ? 'none' : '';
+    fb.classList.toggle('is-hidden', hideBar);
+  }
   if (tabId === 'dashboard')    { loadDashboard(); loadScraperHealth(); }
   if (tabId === 'cvetracker')   loadCvePanel();
   if (tabId === 'intelligence') loadIntelligence();

@@ -126,14 +126,20 @@ function kevResetFilters() {
   kevLoadEntries();
 }
 
-function kevShowDetail(id) {
+async function kevShowDetail(id) {
   const k = _kevMap[id];
   if (!k) return;
 
-  // If matched to a tracked CVE, prefer opening the richer CVE Tracker modal.
+  // If matched to a tracked CVE, prefer opening the richer CVE Tracker modal if loaded.
   if (k.matched_tracker && typeof openCveModal === 'function') {
-    openCveModal(k.cve_id);
-    return;
+    if (typeof _cveDataMap !== 'undefined' && _cveDataMap[k.cve_id]) {
+      openCveModal(k.cve_id);
+      return;
+    }
+    // If not in cache, try opening; if returned false/not found, fallback to KEV modal
+    if (await openCveModal(k.cve_id) !== false) {
+      return;
+    }
   }
 
   const modal = document.getElementById('kev-modal');

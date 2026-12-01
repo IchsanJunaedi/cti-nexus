@@ -305,7 +305,7 @@ async def _compute_clusters(
 
     cursor = col.find(
         {"posted_on": {"$gte": cutoff}},
-        {"_id": 1, "title": 1, "url": 1, "source": 1, "posted_on": 1},
+        {"_id": 1, "title": 1, "url": 1, "source": 1, "posted_on": 1, "threat_actors": 1},
     ).sort("posted_on", -1).limit(1000)
     articles = await cursor.to_list(length=1000)
 
@@ -358,16 +358,19 @@ async def _compute_clusters(
     except ValueError:
         return []
 
-    # ── External lookups (run in parallel via gathered awaits) ────────────
-    ta_names, low_rel_sources = await _gather_lookups(exclude_low_reliability)
+    low_rel_sources = await _fetch_low_reliability_sources() if exclude_low_reliability else set()
 
-    article_ta_sets = [_article_ta_names(a.get("title", ""), ta_names) for a in articles]
+    _generic_tas = {"chat", "breaches", "group", "team", "unknown"}
+    article_ta_sets = [
+        {t.lower() for t in (a.get("threat_actors") or []) if t and t.lower() not in _generic_tas}
+        for a in articles
+    ]
 
-    # ── Greedy TF-IDF clustering with fixed-centroid logic ────────────────
+    # ── Vectorized similarity matrix + fast greedy clustering ─────────────
+    sim_matrix = cosine_similarity(tfidf_matrix)
     clusters: list[dict] = []
 
     for idx, (article, ta_set) in enumerate(zip(articles, article_ta_sets)):
-        article_vec = tfidf_matrix[idx]
         is_low_rel = (
             exclude_low_reliability
             and article.get("source", "").lower() in low_rel_sources
@@ -376,18 +379,16 @@ async def _compute_clusters(
         best_cluster = None
         best_sim = -1.0
         ta_forced = False
+        row_sims = sim_matrix[idx]
 
         for cluster in clusters:
             ta_overlap = bool(ta_set and cluster["ta_names"] and ta_set & cluster["ta_names"])
+            if cluster["count"] >= 3:
+                sim = float(row_sims[cluster["member_indices"]].mean())
+            else:
+                sim = float(row_sims[cluster["centroid_idx"]])
 
-            compare_vec = (
-                cluster["sum_vec"] / cluster["count"]
-                if cluster["count"] >= 3
-                else cluster["centroid_vec"]
-            )
-            sim = float(cosine_similarity(article_vec, compare_vec)[0, 0])
-
-            if ta_overlap:
+            if ta_overlap and sim >= 0.18:
                 effective = max(sim, threshold + 0.01)
                 if not ta_forced or effective > best_sim:
                     best_sim = effective
@@ -399,13 +400,13 @@ async def _compute_clusters(
 
         if best_cluster:
             best_cluster["articles"].append(article)
-            best_cluster["sum_vec"] = best_cluster["sum_vec"] + article_vec
+            best_cluster["member_indices"].append(idx)
             best_cluster["count"] += 1
             best_cluster["ta_names"] |= ta_set
         elif not is_low_rel:
             clusters.append({
-                "centroid_vec": article_vec,
-                "sum_vec": article_vec.copy(),
+                "centroid_idx": idx,
+                "member_indices": [idx],
                 "count": 1,
                 "ta_names": set(ta_set),
                 "articles": [article],

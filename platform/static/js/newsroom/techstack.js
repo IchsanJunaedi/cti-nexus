@@ -247,13 +247,20 @@ function _tsStatus(msg, ok) {
 function tsAddTech() {
   const input        = document.getElementById('ts-input');
   const vendorInput  = document.getElementById('ts-vendor-input');
-  const name         = input.value.trim();
+  const btn          = document.querySelector('#cveview-techstack .ts-add-btn');
+  const name         = (input?.value || '').trim();
   const vendor       = (vendorInput?.value || '').trim();
   const exposure     = (document.getElementById('ts-exposure-select')?.value)  || 'internal';
   const hosting_type = (document.getElementById('ts-hosting-select')?.value)  || 'on_prem';
-  if (!name) return;
+  if (!name) {
+    _tsStatus('Please enter a tech stack name', false);
+    input?.focus();
+    return;
+  }
 
   requireTAAuth(async (password) => {
+    const prevLabel = btn ? btn.innerHTML : '+ ADD';
+    if (btn) { btn.disabled = true; btn.textContent = 'Adding…'; }
     try {
       const resp = await fetch('/api/techstack', {
         method: 'POST',
@@ -261,19 +268,25 @@ function tsAddTech() {
         body: JSON.stringify({ name, exposure, hosting_type, vendor }),
       });
       if (resp.status === 401) { _authFailed(); return; }
-      const d = await resp.json();
+      const d = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        _tsStatus(d.detail || `Failed to add "${name}" (HTTP ${resp.status})`, false);
+        return;
+      }
       if (d.success) {
         input.value = '';
         if (vendorInput) vendorInput.value = '';
         _tsStatus(`"${name}" added`, true);
         _tsState.page = 1;
-        loadTechStack();
+        await loadTechStack();
       } else {
-        _tsStatus(`Cannot add "${name}": already exists`, false);
+        _tsStatus(d.reason === 'duplicate' ? `Cannot add "${name}": already exists` : (d.hint || `Cannot add "${name}"`), false);
       }
     } catch(e) {
       console.error(e);
       _tsStatus('Failed to add tech stack', false);
+    } finally {
+      if (btn) { btn.disabled = false; btn.innerHTML = prevLabel; }
     }
   });
 }
