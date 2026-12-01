@@ -5026,6 +5026,106 @@ svg.cve-search-ic {
   color: #FFFFFF !important;
 }
 
+/* ── Tech Stack Control Bar Alignment & Blurred Status Popup ──────────────── */
+#cveview-techstack .ts-control-panel {
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px 16px !important;
+}
+
+#cveview-techstack .ts-control-panel .ta-bar-left {
+  display: flex !important;
+  align-items: center !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+
+#cveview-techstack .ts-control-panel .ta-bar-right {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  flex-shrink: 0 !important;
+}
+
+.ts-popup-overlay {
+  display: none !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 20px !important;
+  z-index: 10050 !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  background: rgba(4, 10, 24, 0.62) !important;
+}
+
+.ts-popup-overlay.open {
+  display: flex !important;
+}
+
+.ts-popup-card {
+  width: 100% !important;
+  max-width: 360px !important;
+  padding: 26px 24px 22px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  text-align: center !important;
+  gap: 10px !important;
+  animation: tsPopupIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes tsPopupIn {
+  from { opacity: 0; transform: scale(0.94) translateY(6px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.ts-popup-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 2px;
+}
+
+.ts-popup-card.is-ok .ts-popup-icon {
+  background: rgba(61, 201, 175, 0.14);
+  border: 1px solid rgba(61, 201, 175, 0.45);
+  color: #3DC9AF;
+}
+
+.ts-popup-card.is-err .ts-popup-icon {
+  background: rgba(248, 81, 73, 0.14);
+  border: 1px solid rgba(248, 81, 73, 0.45);
+  color: #F85149;
+}
+
+.ts-popup-title {
+  font-family: var(--font-base);
+  font-size: 15px;
+  font-weight: 700;
+  color: #FFFFFF;
+}
+
+.ts-popup-msg {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  color: #B8D0E4;
+  line-height: 1.5;
+  margin-bottom: 6px;
+}
+
+.ts-popup-btn {
+  min-width: 96px !important;
+  height: 32px !important;
+  border-radius: 8px !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+}
+
 
 
 

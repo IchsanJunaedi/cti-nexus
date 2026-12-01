@@ -236,12 +236,46 @@ function tsSetPageSize() {
   loadTechStack();
 }
 
+function _closeTsPopup() {
+  const overlay = document.getElementById('ts-popup-overlay');
+  if (!overlay) return;
+  overlay.classList.remove('open');
+  clearTimeout(overlay._t);
+}
+
 function _tsStatus(msg, ok) {
-  const el = document.getElementById('ts-status');
-  el.textContent = msg;
-  el.className = `ta-status show ${ok ? 'ok' : 'err'}`;
-  clearTimeout(el._t);
-  el._t = setTimeout(() => el.classList.remove('show'), 3500);
+  let overlay = document.getElementById('ts-popup-overlay');
+  if (!overlay) {
+    overlay = document.createElement('div');
+    overlay.id = 'ts-popup-overlay';
+    overlay.className = 'modal-overlay ts-popup-overlay';
+    overlay.innerHTML = `
+      <div class="modal-card ts-popup-card" role="alertdialog" aria-modal="true">
+        <div class="ts-popup-icon" id="ts-popup-icon"></div>
+        <div class="ts-popup-title" id="ts-popup-title"></div>
+        <div class="ts-popup-msg" id="ts-popup-msg"></div>
+        <button type="button" class="btn-apply ts-popup-btn" onclick="_closeTsPopup()">OK</button>
+      </div>`;
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) _closeTsPopup();
+    });
+    document.body.appendChild(overlay);
+  }
+
+  const card  = overlay.querySelector('.ts-popup-card');
+  const icon  = document.getElementById('ts-popup-icon');
+  const title = document.getElementById('ts-popup-title');
+  const text  = document.getElementById('ts-popup-msg');
+
+  card.classList.toggle('is-ok', !!ok);
+  card.classList.toggle('is-err', !ok);
+  icon.innerHTML = ok ? ic('check', 22) : ic('alert-triangle', 22);
+  title.textContent = ok ? 'Success' : 'Notice';
+  text.textContent = msg;
+
+  overlay.classList.add('open');
+  clearTimeout(overlay._t);
+  overlay._t = setTimeout(_closeTsPopup, 2200);
 }
 
 function tsAddTech() {
